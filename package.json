@@ -10,9 +10,16 @@
     "url": "git+https://github.com/VidarRu/ai-sycophancy.git"
   },
   "scripts": {
-    "spik": "node scripts/spik.mjs"
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "spik": "node scripts/spik.mjs",
+    "postinstall": "node scripts/copy-ort.mjs"
   },
   "dependencies": {
     "@huggingface/transformers": "^4.3.2"
+  },
+  "devDependencies": {
+    "vite": "^8.4.1"
   }
 }

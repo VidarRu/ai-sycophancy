@@ -2,7 +2,7 @@ node_modules/
 dist/
 .vite/
 # Modellvikter och andra stora filer läggs aldrig i Git
-public/models/
+public/models
 *.onnx
 *.onnx_data
 *.safetensors
@@ -10,3 +10,4 @@ public/models/
 .DS_Store
 .env.local
 .env.*.local
+public/ort/

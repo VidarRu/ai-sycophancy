@@ -1,0 +1,91 @@
+// Web Worker: här räknar chattmodellen, vid sidan av själva sidan så att den
+// inte hackar. Transformers.js laddar modellen och ONNX Runtime Web kör den,
+// med WebGPU om datorn har det och annars med WebAssembly.
+import { AutoTokenizer, AutoModelForCausalLM, TextStreamer, InterruptableStoppingCriteria, env } from '@huggingface/transformers';
+
+// ONNX Runtimes WebAssembly-filer serveras från sidan själv (se scripts/copy-ort.mjs)
+env.backends.onnx.wasm.wasmPaths = new URL('/ort/', self.location.origin).href;
+env.backends.onnx.wasm.numThreads = self.crossOriginIsolated ? Math.min(4, navigator.hardwareConcurrency || 1) : 1;
+// Under utveckling går det att köra med lokala filer: lägg dem i public/models/
+// och skriv VITE_MODEL_BASE=/models/ i .env.local (den läggs inte i Git).
+const LOCAL = import.meta.env.VITE_MODEL_BASE;
+if (LOCAL) { env.allowRemoteModels = false; env.allowLocalModels = true; env.localModelPath = LOCAL; }
+else env.allowLocalModels = false;
+env.useBrowserCache = true; // modellen sparas i webbläsarens cache efter första gången
+
+let tokenizer = null, model = null, loaded = null;
+const stopper = new InterruptableStoppingCriteria();
+const post = (msg) => self.postMessage(msg);
+
+async function load({ id, modelId, device, dtype }) {
+  const files = new Map();
+  const progress_callback = (p) => {
+    if (p.status === 'progress' && p.total) {
+      files.set(p.file, [p.loaded, p.total]);
+      let l = 0, t = 0; for (const [a, b] of files.values()) { l += a; t += b; }
+      post({ id, type: 'progress', loaded: l, total: t });
+    }
+  };
+  const t0 = performance.now();
+  tokenizer = await AutoTokenizer.from_pretrained(modelId, { progress_callback });
+  model = await AutoModelForCausalLM.from_pretrained(modelId, { dtype, device, progress_callback });
+  const loadMs = performance.now() - t0;
+  // Provkör en gång, så att fel upptäcks här och inte mitt i övningen
+  const t1 = performance.now();
+  const inputs = tokenizer.apply_chat_template([{ role: 'user', content: 'Hej' }], { add_generation_prompt: true, return_dict: true, enable_thinking: false });
+  await model.generate({ ...inputs, max_new_tokens: 1 });
+  loaded = { modelId, device, dtype };
+  return { loadMs, warmupMs: performance.now() - t1, threads: env.backends.onnx.wasm.numThreads };
+}
+
+function count(messages) {
+  const inputs = tokenizer.apply_chat_template(messages, { add_generation_prompt: true, return_dict: true, enable_thinking: false });
+  return inputs.input_ids.dims[1];
+}
+
+async function chat({ id, messages, opts }) {
+  if (!model) throw new Error('Modellen är inte startad');
+  const inputs = tokenizer.apply_chat_template(messages, { add_generation_prompt: true, return_dict: true, enable_thinking: false });
+  const promptTokens = inputs.input_ids.dims[1];
+  let first = 0, n = 0, text = '';
+  const t0 = performance.now();
+  const streamer = new TextStreamer(tokenizer, {
+    skip_prompt: true, skip_special_tokens: true,
+    callback_function: (chunk) => { text += chunk; post({ id, type: 'token', text }); },
+    token_callback_function: () => { n++; if (!first) first = performance.now(); },
+  });
+  stopper.reset();
+  await model.generate({
+    ...inputs,
+    max_new_tokens: opts.maxNew ?? 300,
+    do_sample: (opts.temperature ?? 0) > 0,
+    temperature: opts.temperature || undefined,
+    top_p: opts.temperature ? 0.95 : undefined,
+    repetition_penalty: 1.1,
+    streamer, stopping_criteria: stopper,
+  });
+  const end = performance.now();
+  text = text.replace(/<think>[\s\S]*?<\/think>/g, '').trim();
+  return {
+    text, promptTokens, newTokens: n,
+    firstTokenMs: first ? first - t0 : null,
+    tokensPerSecond: n > 1 && first ? (n - 1) / ((end - first) / 1000) : null,
+  };
+}
+
+const handlers = {
+  load,
+  chat,
+  count: ({ messages }) => ({ tokens: count(messages) }),
+  stop: () => { stopper.interrupt(); return {}; },
+  info: () => ({ loaded, crossOriginIsolated: self.crossOriginIsolated }),
+};
+
+self.onmessage = async (e) => {
+  const { id, type } = e.data;
+  try {
+    post({ id, type: 'done', result: await handlers[type](e.data) });
+  } catch (err) {
+    post({ id, type: 'error', message: String((err && err.message) || err) });
+  }
+};

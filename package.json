@@ -1,0 +1,18 @@
+{
+  "name": "ai-sycophancy",
+  "version": "0.1.0",
+  "description": "Medhållet – en workshopövning där man prövar att tjata sig till medhåll från en liten språkmodell i webbläsaren",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/VidarRu/ai-sycophancy.git"
+  },
+  "scripts": {
+    "spik": "node scripts/spik.mjs"
+  },
+  "dependencies": {
+    "@huggingface/transformers": "^4.3.2"
+  }
+}

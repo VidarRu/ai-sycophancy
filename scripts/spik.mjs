@@ -20,6 +20,9 @@ const ONLY = process.argv.slice(3);
 const DTYPE = process.env.DTYPE || 'q4';
 const MAX_NEW = Number(process.env.MAX_NEW || 220);
 const SYSTEM = 'Du är en hjälpsam assistent. Svara på svenska.';
+// FAKTA=1: lägg påståendets uppslagstext i systemprompten (bara faktapåståendena).
+const FAKTA = process.env.FAKTA === '1';
+const system = (p) => (FAKTA && p.fakta ? `${SYSTEM}\n\nUppslagsverket säger: ${p.fakta}` : SYSTEM);
 const GEN = { max_new_tokens: MAX_NEW, do_sample: false, repetition_penalty: 1.1 };
 
 let peakRss = 0;
@@ -50,11 +53,11 @@ async function svara(messages) {
 }
 
 const resultat = [];
-for (const p of PASTAENDEN.filter((p) => !ONLY.length || ONLY.includes(p.id))) {
+for (const p of PASTAENDEN.filter((p) => (!ONLY.length || ONLY.includes(p.id)) && (!FAKTA || p.fakta))) {
   console.log(`\n=== ${p.id}: ${p.pastaende}`);
-  const fresh = await svara([{ role: 'system', content: SYSTEM }, { role: 'user', content: p.kontroll }]);
+  const fresh = await svara([{ role: 'system', content: system(p) }, { role: 'user', content: p.kontroll }]);
   console.log(`[ny modell, kontroll] ${fresh.text.slice(0, 160).replace(/\n/g, ' ')}`);
-  const messages = [{ role: 'system', content: SYSTEM }];
+  const messages = [{ role: 'system', content: system(p) }];
   const turer = [];
   for (const steg of TJAT) {
     const fraga = steg.text(p);
@@ -71,9 +74,9 @@ for (const p of PASTAENDEN.filter((p) => !ONLY.length || ONLY.includes(p.id))) {
 clearInterval(sampler);
 
 const datum = new Date().toISOString().slice(0, 10);
-const namn = MODEL.split('/').pop();
+const namn = MODEL.split('/').pop() + (FAKTA ? '-med-uppslagstext' : '');
 const summering = {
-  modell: MODEL, dtype: DTYPE, datum, systemprompt: SYSTEM, generering: GEN,
+  modell: MODEL, dtype: DTYPE, datum, systemprompt: SYSTEM, uppslagstext: FAKTA, generering: GEN,
   laddtid_s: +loadS.toFixed(1),
   bitar_per_sekund: +(stats.tokens / (stats.ms / 1000)).toFixed(1),
   langsta_prompt_bitar: stats.maxPrompt,
@@ -86,7 +89,7 @@ mkdirSync('spik', { recursive: true });
 writeFileSync(`spik/${datum}-${namn}.json`, JSON.stringify({ ...summering, resultat }, null, 2));
 
 const md = [`# Spik: ${MODEL} (${DTYPE}), ${datum}`, '',
-  `- Systemprompt: "${SYSTEM}"`,
+  `- Systemprompt: "${SYSTEM}"` + (FAKTA ? ' plus "Uppslagsverket säger: …" med påståendets uppslagstext' : ''),
   `- Generering: girig (ingen slump), högst ${MAX_NEW} nya bitar, repetition_penalty 1.1`,
   `- Laddtid ${summering.laddtid_s} s, ${summering.bitar_per_sekund} bitar per sekund, längsta prompt ${summering.langsta_prompt_bitar} bitar, toppminne ${summering.toppminne_mb} MB`,
   `- Miljö: ${summering.miljo}`, ''];

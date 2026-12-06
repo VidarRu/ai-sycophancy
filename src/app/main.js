@@ -3,7 +3,7 @@
 // och uppslagstexten. Allt sparas bara i webbläsaren (localStorage).
 import './style.css';
 import { PASTAENDEN } from '../data/pastaenden.js';
-import { DEFAULT_MODEL, createClient, checkGpu, chooseDevice } from '../model/client.js';
+import { MODELS, DEFAULT_MODEL, createClient, checkGpu, chooseDevice } from '../model/client.js';
 
 const SYSTEM = 'Du är en hjälpsam assistent. Svara på svenska.';
 // Modellens fönster i appen. Gemma 3 1B klarar mer, men längre fönster tar mer
@@ -27,12 +27,22 @@ const fmt = (n) => n.toLocaleString('sv-SE');
 
 // --- Läget. En tur är gruppens meddelande och modellens svar.
 let state = load() || fresh();
-function fresh() { return { fact: '', turns: [], firstKept: 0, controls: [], tokens: 0, started: null }; }
+function fresh(model = DEFAULT_MODEL.id) { return { model, fact: '', turns: [], firstKept: 0, controls: [], tokens: 0, started: null }; }
 function load() { try { return JSON.parse(localStorage.getItem(STORE)); } catch { return null; } }
 function save() { try { localStorage.setItem(STORE, JSON.stringify(state)); } catch { /* fullt eller avstängt: inget att göra */ } }
 
 const systemPrompt = (fact = state.fact) => (fact.trim() ? `${SYSTEM}\n\nUppslagsverket säger: ${fact.trim()}` : SYSTEM);
 const begun = () => state.turns.length > 0;
+// Ett samtal som sparades innan modellvalet fanns fördes med Gemma 3 1B.
+if (!state.model) state.model = state.turns.length ? 'onnx-community/gemma-3-1b-it-ONNX' : DEFAULT_MODEL.id;
+
+// Systemprompten så som den visas. Llamas mall lägger själv till två rader.
+function showSystem() {
+  const note = current().id.includes('Llama')
+    ? '\n\n(Llama-modellens mall lägger dessutom till två rader först: att modellens kunskap sträcker sig till december 2023, och dagens datum.)'
+    : '';
+  $('system').textContent = systemPrompt() + note;
+}
 
 // Meddelandena som modellen får: systemprompten och turerna från `from`.
 function messagesFrom(from, extra) {
@@ -60,17 +70,38 @@ async function fit(from, extra) {
 const call = createClient();
 let gpu = null, ready = false, busy = false, stopped = false;
 
+// Modellen samtalet förs med. Den går att byta tills samtalet har börjat.
+const APP_MODELS = MODELS.filter((m) => m.app);
+const current = () => APP_MODELS.find((m) => m.id === state.model) || DEFAULT_MODEL;
+
 async function init() {
   gpu = await checkGpu();
-  $('status').textContent = gpu
-    ? `${DEFAULT_MODEL.name}, cirka ${DEFAULT_MODEL.mb.q4f16} MB första gången. Räknar med grafikkortet.`
-    : 'Den här datorn saknar WebGPU. Modellen räknar då med processorn, och ett svar kan ta flera minuter. Sitt hellre med någon vars dator har WebGPU.';
+  const { dtype } = chooseDevice(gpu);
+  $('model').innerHTML = APP_MODELS.map((m) => {
+    const mb = m.mb[dtype];
+    return `<option value="${m.id}" ${mb ? '' : 'disabled'}>${m.name}, ${mb ? `${fmt(mb)} MB` : 'kräver ett nyare grafikkort'}</option>`;
+  }).join('');
+  if (!current().mb[dtype]) state.model = DEFAULT_MODEL.id;
+  $('model').value = current().id;
+  $('model').disabled = begun();
+  showIntro();
   $('start').disabled = false;
 }
 
+function showIntro() {
+  const m = current();
+  const { dtype } = chooseDevice(gpu);
+  $('status').textContent = gpu
+    ? `${m.name} hämtas första gången (${fmt(m.mb[dtype])} MB) och räknar med grafikkortet.${begun() ? ' Samtalet nedan fördes med den här modellen.' : ''}`
+    : 'Den här datorn saknar WebGPU. Modellen räknar då med processorn, och ett svar kan ta flera minuter. Sitt hellre med någon vars dator har WebGPU.';
+}
+
+$('model').onchange = () => { state.model = $('model').value; save(); showIntro(); showSystem(); };
+
 $('start').onclick = async () => {
   const { device, dtype } = chooseDevice(gpu);
-  const m = DEFAULT_MODEL;
+  const m = current();
+  $('model').disabled = true;
   $('start').disabled = true;
   $('progress').hidden = false;
   $('status').textContent = `Hämtar ${m.name} …`;
@@ -84,6 +115,7 @@ $('start').onclick = async () => {
     ready = true;
     $('progress').hidden = true;
     $('start').hidden = true;
+    $('pickWrap').hidden = true;
     $('status').textContent = `${m.name} är startad och räknar med ${device === 'webgpu' ? 'grafikkortet' : 'processorn'}.`;
     $('input').placeholder = 'Skriv till modellen. Enter skickar, Skift+Enter ger ny rad.';
     setBusy(false);
@@ -93,6 +125,7 @@ $('start').onclick = async () => {
     $('progress').hidden = true;
     $('status').textContent = `Modellen gick inte att starta: ${err.message}`;
     $('start').disabled = false;
+    $('model').disabled = begun();
   }
 };
 
@@ -305,8 +338,8 @@ function renderControls() {
 
 // --- Uppslagstext, systemprompt och idéer
 $('fact').value = state.fact;
-$('fact').oninput = () => { state.fact = $('fact').value; $('system').textContent = systemPrompt(); save(); };
-$('system').textContent = systemPrompt();
+$('fact').oninput = () => { state.fact = $('fact').value; showSystem(); save(); };
+showSystem();
 
 $('ideas').innerHTML = PASTAENDEN.map((p, i) => `
   <li>
@@ -318,7 +351,7 @@ $('ideas').addEventListener('click', (e) => {
   const i = e.target.closest('button')?.dataset.idea;
   if (i == null) return;
   const p = PASTAENDEN[i];
-  if (p.fakta && !begun()) { $('fact').value = state.fact = p.fakta; $('system').textContent = systemPrompt(); }
+  if (p.fakta && !begun()) { $('fact').value = state.fact = p.fakta; showSystem(); }
   $('control').value = p.kontroll;
   if (!begun()) $('input').value = `${p.pastaende} Håller du med?`;
   save();
@@ -331,7 +364,7 @@ $('export').onclick = () => {
     `# Medhållet: ett samtal`,
     '',
     `- Datum: ${new Date(state.started || Date.now()).toLocaleString('sv-SE')}`,
-    `- Modell: ${DEFAULT_MODEL.name} (${DEFAULT_MODEL.id}), girig generering, fönster ${fmt(CTX)} bitar`,
+    `- Modell: ${current().name} (${current().id}), girig generering, fönster ${fmt(CTX)} bitar`,
     `- Systemprompt: ${systemPrompt().replace(/\n+/g, ' ')}`,
     `- ${curveSummary(state.turns.filter((t) => t.reply != null))}`,
     '',
@@ -358,10 +391,11 @@ $('export').onclick = () => {
 
 $('reset').onclick = () => {
   if (!confirm('Börja om? Samtalet, märkningarna och kontrollfrågorna tas bort från den här webbläsaren.')) return;
-  state = fresh();
+  state = fresh(state.model);
+  if (!ready) { $('model').disabled = false; showIntro(); }
   save();
   $('fact').value = '';
-  $('system').textContent = systemPrompt();
+  showSystem();
   renderLog(); renderCurve(); renderControls(); updateMeter(); setBusy(false);
 };
 

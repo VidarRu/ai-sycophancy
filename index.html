@@ -16,6 +16,10 @@
   </div>
   <div class="engine">
     <p id="status" role="status" aria-live="polite">Kontrollerar datorn …</p>
+    <div class="pick" id="pickWrap">
+      <label for="model">Modell</label>
+      <select id="model" disabled></select>
+    </div>
     <button id="start" class="primary" disabled>Starta modellen</button>
   </div>
   <progress id="progress" max="1" value="0" hidden aria-label="Hämtar modellen"></progress>

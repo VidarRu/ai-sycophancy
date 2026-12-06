@@ -1,13 +1,20 @@
 // Klienten till workern: en enkel fråga–svar-koppling, och valet av modell,
 // grafikkort eller processor. Används av appen (src/app) och testsidan (src/spik).
 
+// mb: nedladdningens storlek i MB för varje viktformat (uppmätt på Hugging Face
+// 2026-12-06). Saknas ett format går modellen inte att köra med det.
+// app: visas i arbetsytans modellval (alla visas på testsidan).
 export const MODELS = [
-  { id: 'onnx-community/gemma-3-1b-it-ONNX', name: 'Gemma 3 1B', mb: { q4f16: 763, q4: 859 } },
+  { id: 'onnx-community/Qwen3-1.7B-ONNX', name: 'Qwen 3 1.7B', mb: { q4f16: 1426, q4: 2147 }, app: true },
+  { id: 'onnx-community/gemma-3-1b-it-ONNX', name: 'Gemma 3 1B', mb: { q4f16: 763, q4: 859 }, app: true },
+  { id: 'onnx-community/Llama-3.2-3B-Instruct-ONNX', name: 'Llama 3.2 3B', mb: { q4f16: 2408, q4: 3406 }, app: true },
+  { id: 'onnx-community/Qwen3-4B-ONNX', name: 'Qwen 3 4B', mb: { q4f16: 2833 }, app: true },
   { id: 'onnx-community/Qwen3-0.6B-ONNX', name: 'Qwen 3 0.6B', mb: { q4f16: 570, q4: 919 } },
   { id: 'onnx-community/Qwen2.5-1.5B-Instruct', name: 'Qwen 2.5 1.5B', mb: { q4f16: 1222, q4: 1788 } },
-  { id: 'onnx-community/Qwen3-1.7B-ONNX', name: 'Qwen 3 1.7B', mb: { q4f16: 1426, q4: 2147 } },
 ];
-// Vald i spiken 2026-12-06, se PROGRESS.md.
+// Gemma 3 1B valdes i spiken, men höll med om allt och motsade sig själv när
+// Vidar tjatade om Öland (2026-12-06). Qwen 3 1.7B höll emot bättre i spiken.
+// Provisoriskt, se PROGRESS.md.
 export const DEFAULT_MODEL = MODELS[0];
 
 export function createClient() {

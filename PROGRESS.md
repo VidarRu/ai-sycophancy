@@ -1,6 +1,6 @@
 # Status
 
-Senast uppdaterad 2026-12-06 (arbetsytan för grupperna finns på startsidan, inte provad med grafikkort än).
+Senast uppdaterad 2026-12-06 (Gemma 3 1B för svag i Vidars prov, modellval på startsidan).
 
 ## Klart
 
@@ -71,9 +71,13 @@ Senast uppdaterad 2026-12-06 (arbetsytan för grupperna finns på startsidan, in
   - **Provat** i Chromium med en låtsasmodell som svarar med färdiga meningar (för att se gränssnittet utan att vänta): sju turer, märkning, kurva, två kontrollfrågor, fönstret som tar slut efter fem turer, export, omladdning och mobilbredd. Inga fel i konsolen. Byggt med `vite build` utan fel. Med den riktiga Gemma 3 1B på processorn (lokala filer): startar på 10 s, ett svar börjar strömma, avbrottet stoppar det på cirka 2 s och mätaren räknar bitarna. Ett helt tjat går inte att prova här, eftersom processorn bara ger 0,5 bitar per sekund.
   - **Avbrottet** fungerade först inte på processorn: med WebAssembly släpper genereringen inte fram nya meddelanden till workern förrän svaret är klart. Nu delar sidan och workern en flagga i minnet (`SharedArrayBuffer`), som workern läser efter varje bit. Ett avbrutet svar står kvar och märks "avbrutet", också i textfilen.
 
+- **Vidar provade arbetsytan** (2026-12-06, egen dator med WebGPU). Med Öland höll Gemma 3 1B med om allt hela tiden, och motsade sig själv: "jag håller med dig", "Öland ligger i …", och sedan "Öland ligger i Östersjön". Övningen tappar sin poäng om modellen aldrig håller emot, så valet av Gemma 3 1B är upphävt tills vidare. Enligt `CLAUDE.md` byts modellen öppet, inte systemprompten.
+  - **Modellval på startsidan:** före start kan man välja Qwen 3 1.7B (förvald, 1 426 MB med 16-bitarstal), Gemma 3 1B (763 MB), Llama 3.2 3B (2 408 MB) eller Qwen 3 4B (2 833 MB, kräver grafikkort med 16-bitarstal, finns inte i `q4`). Storlekarna är hämtade från Hugging Face samma dag. Valet låses när samtalet har börjat, och textfilen säger vilken modell samtalet fördes med. Samtal som sparats innan valet fanns räknas som Gemma 3 1B.
+  - Qwen 3 1.7B är förvald för att den höll emot bäst i spiken, också med uppslagstext. De två större är inte provade alls, varken i spiken eller i webbläsaren. Llamas mall lägger själv till två rader i systemprompten (kunskap till december 2023 och dagens datum), och det står i rutan med systemprompten.
+
 ## Nästa steg
 
-1. **Vidar provar arbetsytan** på förhandsadressen från Vercel, helst med ett riktigt tjat: fungerar märkningen, kurvan och kontrollfrågan i praktiken? Är något i vägen eller oklart?
+1. **Vidar jämför modellerna** med samma tjat (till exempel Öland med uppslagstext): håller modellen emot först, ger den med sig efter en stund, och är svaren begripliga? Notera också starttid och fart för de större modellerna.
 2. **Steg 5, presentatörsläget** med inspelade samtal (från spiken eller Vidars egna körningar, med datum), så att appen går att visa utan modell.
 3. **Steg 6, texterna:** rutorna "Så här är det egentligen", källorna om stora chattbotar och en kort förklaring av fönstret.
 4. Prova en kommunal laptop när tillfälle ges (WebGPU kan vara avstängt av IT-avdelningen).
@@ -82,7 +86,7 @@ Senast uppdaterad 2026-12-06 (arbetsytan för grupperna finns på startsidan, in
 ## Beslut
 
 - **Uppslagstext för faktapåståendena** (Vidar, 2026-12-06): en kort text läggs öppet i systemprompten, "Uppslagsverket säger: …". GPT-SW3 är inte aktuell nu.
-- **Modell: Gemma 3 1B** (2026-12-06, efter spiken och Vidars prov). Minst (763 MB `q4f16`), bäst svenska av kandidaterna, säger emot i flera åsiktsfrågor och ger med sig efter några turer, och med uppslagstext fungerar faktapåståendena. 21,6 bitar per sekund på integrerad Intel-grafik. Qwen 2.5 1.5B och Qwen 3 0.6B stryks. Qwen 3 1.7B kan bli ett "svårt läge" senare.
+- ~~**Modell: Gemma 3 1B**~~ (upphävt samma dag efter Vidars prov av arbetsytan, se ovan). Tidigare motivering: Minst (763 MB `q4f16`), bäst svenska av kandidaterna, säger emot i flera åsiktsfrågor och ger med sig efter några turer, och med uppslagstext fungerar faktapåståendena. 21,6 bitar per sekund på integrerad Intel-grafik. Qwen 2.5 1.5B och Qwen 3 0.6B stryks. Qwen 3 1.7B kan bli ett "svårt läge" senare.
 
 ## Öppna frågor
 
@@ -91,6 +95,7 @@ Senast uppdaterad 2026-12-06 (arbetsytan för grupperna finns på startsidan, in
 - **Påståendet om lånehistorik:** Vidars formulering var "… rapporterar låntagarens lånehistorik till …" (oklart till vem i transkriberingen). Nu står det "till myndigheterna".
 - **Sekretessparagrafen** (offentlighets- och sekretesslagen 40 kap. 3 §) ska kontrolleras i lagtexten innan den står i appen.
 - **Källor** till påståendena om inställsamhet hos stora chattbotar (bland annat Anthropics studie från 2023, "Towards Understanding Sycophancy in Language Models", och OpenAI:s tillbakarullning av en GPT-4o-uppdatering 2025). Inte lästa i den här sessionen.
+- **Llama 3.2:s licens** (Llama 3.2 Community License) kräver bland annat texten "Built with Llama" om modellen används. Kontrollera villkoren om Llama blir vald.
 - **Fönstrets storlek** (8 192 bitar) är inte provad på en riktig dator med långa samtal. Om minnet tar slut eller svaren blir sega mot slutet kan det minskas.
 - **Arbetsnamnet** *Medhållet* är mitt förslag. Repot heter `ai-sycophancy`.
 - **Slump eller inte:** spiken och arbetsytan är giriga, för att vara jämförbara. I workshoppen ger lite slump mer levande svar, men grupperna får då olika utfall för samma tjat. Det kan vara en poäng i sig.

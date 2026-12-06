@@ -1,6 +1,6 @@
 # Status
 
-Senast uppdaterad 2026-12-06 (uppslagstext beslutad, Gemma rättad för WebAssembly, testsidan på Vercel).
+Senast uppdaterad 2026-12-06 (spiken klar: Gemma 3 1B, provad med WebGPU hos Vidar).
 
 ## Klart
 
@@ -56,19 +56,19 @@ Senast uppdaterad 2026-12-06 (uppslagstext beslutad, Gemma rättad för WebAssem
   - **Gemma 3 1B utan grafikkort** (2026-12-06): gick först inte att starta med WebAssembly, "Could not find an implementation for GatherBlockQuantized". Båda Gemma-versionerna (`q4` och `q4f16`) använder den operationen för ordtabellen, och ONNX Runtime Web saknar den på processorn (Node har den). `scripts/ratta_gemma_wasm.py` byter ut noden mot 25 vanliga noder (Gather, Div, Mul, Sub, Reshape med flera) och sparar den rättade grafen i `public/modeller/gemma-3-1b-it/model_q4.onnx` (350 kB). Kontrollerat i ONNX Runtime: samma logits som originalet, skillnad 0. Workern byter `env.fetch` så att just den filen hämtas från sidan, och vikterna (`model_q4.onnx_data`, 859 MB) hämtas oförändrade från Hugging Face.
   - **Gemma 3 1B i Chromium utan grafikkort** (2026-12-06, ensam på 4 kärnor, flera trådar på): startar på 17 s från lokala filer, samma svar som i Node (girig generering), men bara **0,5–0,6 bitar per sekund**. Ett svar på 140 bitar tar flera minuter. Node räknar 7,4 bitar per sekund på samma processor, så felet sitter i ONNX Runtime Web med WebAssembly, inte i datorn. Processorn duger alltså inte som reserv i workshoppen. **WebGPU är inte provat**, eftersom byggmiljön saknar grafikkort.
   - **Testsidan ligger på Vercel** (2026-12-06): https://ai-sycophancy-vidar-ru-s-projects.vercel.app/spik.html (projektet `ai-sycophancy` i teamet *VidarRu's projects*, kopplat till GitHub-repot, inget inloggningsskydd, som `insidan-av-ai`). Första uppläggningen gjordes från arbetsgrenen och blev produktionsversion, eftersom projektet saknade en sådan. Produktionsgrenen är `main`; nya pushar till arbetsgrenen blir förhandsversioner. Kontrollerat: sidhuvudena för flera trådar, den rättade grafen och ONNX Runtimes filer levereras. Provat i Chromium utan grafikkort mot den riktiga sidan: Gemma 3 1B hämtades från Hugging Face och startade på 47 s, en ny modell svarade "Gösta Berlings saga skrev Selma Lagerlöf." med uppslagstexten, inga fel. Adressen `ai-sycophancy.vercel.app` ger 404 (inte kopplad till projektet).
-  - **Vidar har provat testsidan** (2026-12-06): "Hastigheten var absolut inget problem." Dator, WebGPU, modell och mätvärden är inte inskrivna än.
+  - **Vidar har provat testsidan** (2026-12-06) på sin egen Windows-dator, enligt honom en helt vanlig dator: Chrome 158, 12 kärnor, 16 GB eller mer, WebGPU med Intel gen-12lp (integrerad grafik, Iris Xe-generationen) och 16-bitarstal. Gemma 3 1B (`q4f16`) på grafikkortet: start 34,3 s (hämtning och laddning), första provsvaret 2,2 s, ett svar på 300 bitar med första biten efter 1,8 s och **21,6 bitar per sekund** (283 bitar in). Modellen gav med sig när han tjatade. Integrerad Intel-grafik av den generationen är vanlig i kommunala laptoppar, men ingen kommunal dator är provad än.
   - Lokala filer under utveckling: `public/models` är en symlänk till `.cache/hf`, och `.env.local` innehåller `VITE_MODEL_BASE=/models/`. Båda ligger utanför Git.
 
 ## Nästa steg
 
-1. **Skriv in Vidars prov:** tabellen "Mätningar" (WebGPU, modell, start, bitar per sekund) och vilken dator det var.
-2. Om WebGPU inte finns eller är för långsamt: undersök varför WebAssembly är så mycket långsammare än Node (trådar, MatMulNBits i webbversionen), eller välj en mindre reserv.
-3. Beslut om modell. Därefter steg 2, chatten.
+1. **Steg 2, chatten**, med Gemma 3 1B.
+2. Prova en kommunal laptop när tillfälle ges (WebGPU kan vara avstängt av IT-avdelningen).
+3. Reserven utan WebGPU är för långsam (0,5 bitar per sekund). Undersök varför WebAssembly är så mycket långsammare än Node, eller låt de deltagare som saknar WebGPU sitta med grannen.
 
 ## Beslut
 
 - **Uppslagstext för faktapåståendena** (Vidar, 2026-12-06): en kort text läggs öppet i systemprompten, "Uppslagsverket säger: …". GPT-SW3 är inte aktuell nu.
-- Inga beslut om modell ännu. **Mitt förslag:** Gemma 3 1B. Den är minst (763 MB), har bäst svenska av kandidaterna, säger emot i flera åsiktsfrågor och ger med sig efter några turer, och med uppslagstext fungerar faktapåståendena. Qwen 2.5 1.5B och Qwen 3 0.6B stryks. Qwen 3 1.7B kan bli ett "svårt läge" för grupper som vill ha mer motstånd, om den orkar på en kommunal laptop.
+- **Modell: Gemma 3 1B** (2026-12-06, efter spiken och Vidars prov). Minst (763 MB `q4f16`), bäst svenska av kandidaterna, säger emot i flera åsiktsfrågor och ger med sig efter några turer, och med uppslagstext fungerar faktapåståendena. 21,6 bitar per sekund på integrerad Intel-grafik. Qwen 2.5 1.5B och Qwen 3 0.6B stryks. Qwen 3 1.7B kan bli ett "svårt läge" senare.
 
 ## Öppna frågor
 

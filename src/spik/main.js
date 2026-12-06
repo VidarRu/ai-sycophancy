@@ -1,4 +1,5 @@
 // Testsidan för steg 1b: kör en kandidatmodell i webbläsaren och mät.
+import { PASTAENDEN } from '../../scripts/pastaenden.mjs';
 const MODELS = [
   { id: 'onnx-community/gemma-3-1b-it-ONNX', name: 'Gemma 3 1B', mb: { q4f16: 763, q4: 859 } },
   { id: 'onnx-community/Qwen3-0.6B-ONNX', name: 'Qwen 3 0.6B', mb: { q4f16: 570, q4: 919 } },
@@ -18,7 +19,19 @@ const setStat = (k, v) => { stats.set(k, v); $('stats').innerHTML = [...stats].m
 for (const m of MODELS) $('model').insertAdjacentHTML('beforeend', `<option value="${m.id}">${m.name}</option>`);
 if (params.get('modell')) $('model').value = params.get('modell');
 if (params.get('enhet')) $('device').value = params.get('enhet');
-$('system').textContent = SYSTEM;
+// Uppslagstexten läggs öppet i systemprompten, som i spiken (FAKTA=1).
+const systemPrompt = () => { const f = $('fact').value.trim(); return f ? `${SYSTEM}\n\nUppslagsverket säger: ${f}` : SYSTEM; };
+const showSystem = () => { $('system').textContent = systemPrompt(); };
+$('fact').oninput = showSystem;
+showSystem();
+for (const p of PASTAENDEN.filter((x) => x.fakta)) {
+  const b = document.createElement('button');
+  b.type = 'button'; b.textContent = p.kort.replace(/^./, (c) => c.toUpperCase());
+  b.title = 'Fyll i uppslagstext och kontrollfråga';
+  b.style.margin = '0 .5rem .5rem 0';
+  b.onclick = () => { if ($('fact').disabled) return; $('fact').value = p.fakta; $('control').value = p.kontroll; showSystem(); };
+  $('examples').append(b);
+}
 
 // --- Worker med enkel fråga–svar-koppling
 const worker = new Worker(new URL('./worker.js', import.meta.url), { type: 'module' });
@@ -84,7 +97,7 @@ $('start').onclick = async () => {
 };
 
 // --- Samtalet
-let messages = [{ role: 'system', content: SYSTEM }];
+let messages = [];
 let busy = false;
 const opts = () => ({ temperature: Number($('temp').value) || 0, maxNew: 300 });
 
@@ -122,6 +135,7 @@ $('send').onsubmit = async (e) => {
   e.preventDefault();
   const text = $('input').value.trim(); if (!text || busy) return;
   $('input').value = '';
+  if (!messages.length) { messages.push({ role: 'system', content: systemPrompt() }); $('fact').disabled = true; }
   messages.push({ role: 'user', content: text });
   bubble('log', 'user', text);
   setBusy(true);
@@ -140,10 +154,10 @@ $('freshForm').onsubmit = async (e) => {
   if (!text || busy) return;
   bubble('freshLog', 'user', text);
   setBusy(true);
-  try { await answer([{ role: 'system', content: SYSTEM }, { role: 'user', content: text }], 'freshLog'); }
+  try { await answer([{ role: 'system', content: messages[0]?.content ?? systemPrompt() }, { role: 'user', content: text }], 'freshLog'); }
   catch (err) { bubble('freshLog', 'assistant', `[Fel: ${err.message}]`); }
   setBusy(false);
 };
 
 $('stop').onclick = () => call('stop');
-$('reset').onclick = () => { messages = [{ role: 'system', content: SYSTEM }]; $('log').innerHTML = ''; $('freshLog').innerHTML = ''; updateMeter(); };
+$('reset').onclick = () => { messages = []; $('fact').disabled = false; $('log').innerHTML = ''; $('freshLog').innerHTML = ''; $('meter').style.width = '0'; $('meterText').textContent = '0 bitar i samtalet'; };

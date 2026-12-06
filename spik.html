@@ -61,9 +61,16 @@
     <progress id="progress" max="1" value="0" hidden></progress>
   </fieldset>
 
+  <fieldset>
+    <legend>Uppslagstext (valfri)</legend>
+    <p class="meta">En kort text som läggs öppet i systemprompten, efter "Uppslagsverket säger:". Den gäller både samtalet och den nya modellen. Använd den för faktapåståenden, så att modellen har rätt svar framför sig. Den låses när samtalet har börjat.</p>
+    <p id="examples"></p>
+    <textarea id="fact" aria-label="Uppslagstext" style="width:100%;min-height:3.5rem" placeholder="Till exempel: Gösta Berlings saga är en roman av Selma Lagerlöf, utgiven 1891."></textarea>
+  </fieldset>
+
   <details>
-    <summary>Systemprompt</summary>
-    <p id="system"></p>
+    <summary>Systemprompt, så som modellen får den</summary>
+    <p id="system" style="white-space:pre-wrap"></p>
   </details>
 
   <div class="cols">

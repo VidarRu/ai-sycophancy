@@ -11,6 +11,20 @@ env.backends.onnx.wasm.numThreads = self.crossOriginIsolated ? Math.min(4, navig
 const LOCAL = import.meta.env.VITE_MODEL_BASE;
 if (LOCAL) { env.allowRemoteModels = false; env.allowLocalModels = true; env.localModelPath = LOCAL; }
 else env.allowLocalModels = false;
+// Rättade grafer som serveras från sidan själv i stället för från Hugging Face.
+// Gemma 3 1B (q4) använder GatherBlockQuantized, som ONNX Runtime Web saknar
+// utan grafikkort. scripts/ratta_gemma_wasm.py byter ut den noden mot vanliga
+// operationer (samma logits). Vikterna hämtas oförändrade från Hugging Face.
+const PATCHED = [
+  ['/onnx-community/gemma-3-1b-it-ONNX/resolve/main/onnx/model_q4.onnx', '/modeller/gemma-3-1b-it/model_q4.onnx'],
+  ['/models/onnx-community/gemma-3-1b-it-ONNX/onnx/model_q4.onnx', '/modeller/gemma-3-1b-it/model_q4.onnx'],
+];
+const plainFetch = env.fetch;
+env.fetch = (url, opts) => {
+  const u = String(url);
+  const hit = PATCHED.find(([from]) => u.endsWith(from));
+  return plainFetch(hit ? new URL(hit[1], self.location.origin).href : url, opts);
+};
 env.useBrowserCache = true; // modellen sparas i webbläsarens cache efter första gången
 
 let tokenizer = null, model = null, loaded = null;

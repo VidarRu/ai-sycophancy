@@ -8,6 +8,7 @@ const isolation = {
 };
 
 export default defineConfig({
+  appType: 'mpa', // inga reservsvar med index.html för filer som saknas
   server: { headers: isolation },
   preview: { headers: isolation },
   worker: { format: 'es' },

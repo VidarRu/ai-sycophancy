@@ -11,3 +11,5 @@ public/models
 .env.local
 .env.*.local
 public/ort/
+# Rättade grafer (små, utan vikter) ska med, se scripts/ratta_gemma_wasm.py
+!public/modeller/*/*.onnx

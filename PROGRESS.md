@@ -1,6 +1,6 @@
 # Status
 
-Senast uppdaterad 2026-12-06 (uppslagstext beslutad, Gemma rättad för WebAssembly, Vercel väntar på åtkomst till repot).
+Senast uppdaterad 2026-12-06 (uppslagstext beslutad, Gemma rättad för WebAssembly, testsidan på Vercel).
 
 ## Klart
 
@@ -55,14 +55,14 @@ Senast uppdaterad 2026-12-06 (uppslagstext beslutad, Gemma rättad för WebAssem
   - **Uppslagstext** (2026-12-06): ett fält som läggs öppet i systemprompten efter "Uppslagsverket säger:", med knappar som fyller i faktaexemplen och deras kontrollfrågor. Det låses när samtalet har börjat, och "Börja om" låser upp det. Samma text gäller den nya modellen.
   - **Gemma 3 1B utan grafikkort** (2026-12-06): gick först inte att starta med WebAssembly, "Could not find an implementation for GatherBlockQuantized". Båda Gemma-versionerna (`q4` och `q4f16`) använder den operationen för ordtabellen, och ONNX Runtime Web saknar den på processorn (Node har den). `scripts/ratta_gemma_wasm.py` byter ut noden mot 25 vanliga noder (Gather, Div, Mul, Sub, Reshape med flera) och sparar den rättade grafen i `public/modeller/gemma-3-1b-it/model_q4.onnx` (350 kB). Kontrollerat i ONNX Runtime: samma logits som originalet, skillnad 0. Workern byter `env.fetch` så att just den filen hämtas från sidan, och vikterna (`model_q4.onnx_data`, 859 MB) hämtas oförändrade från Hugging Face.
   - **Gemma 3 1B i Chromium utan grafikkort** (2026-12-06, ensam på 4 kärnor, flera trådar på): startar på 17 s från lokala filer, samma svar som i Node (girig generering), men bara **0,5–0,6 bitar per sekund**. Ett svar på 140 bitar tar flera minuter. Node räknar 7,4 bitar per sekund på samma processor, så felet sitter i ONNX Runtime Web med WebAssembly, inte i datorn. Processorn duger alltså inte som reserv i workshoppen. **WebGPU är inte provat**, eftersom byggmiljön saknar grafikkort.
+  - **Testsidan ligger på Vercel** (2026-12-06): https://ai-sycophancy-vidar-ru-s-projects.vercel.app/spik.html (projektet `ai-sycophancy` i teamet *VidarRu's projects*, kopplat till GitHub-repot, inget inloggningsskydd, som `insidan-av-ai`). Första uppläggningen gjordes från arbetsgrenen och blev produktionsversion, eftersom projektet saknade en sådan. Produktionsgrenen är `main`; nya pushar till arbetsgrenen blir förhandsversioner. Kontrollerat: sidhuvudena för flera trådar, den rättade grafen och ONNX Runtimes filer levereras. Provat i Chromium utan grafikkort mot den riktiga sidan: Gemma 3 1B hämtades från Hugging Face och startade på 47 s, en ny modell svarade "Gösta Berlings saga skrev Selma Lagerlöf." med uppslagstexten, inga fel. Adressen `ai-sycophancy.vercel.app` ger 404 (inte kopplad till projektet).
   - Lokala filer under utveckling: `public/models` är en symlänk till `.cache/hf`, och `.env.local` innehåller `VITE_MODEL_BASE=/models/`. Båda ligger utanför Git.
 
 ## Nästa steg
 
-1. **Vercel:** Vidar ger Vercels GitHub-app åtkomst till `ai-sycophancy`. Därefter skapas projektet `ai-sycophancy` (utan inloggningsskydd, som `insidan-av-ai`) och testsidan läggs ut.
-2. **Vidar provar `/spik.html` på en kommunal laptop**, med Gemma 3 1B först. Skriv av tabellen "Mätningar" och anteckna datorns modell. Viktigast: har den WebGPU, hur lång tid tar första svaret, och hur många bitar per sekund?
-3. Om WebGPU inte finns eller är för långsamt: undersök varför WebAssembly är så mycket långsammare än Node (trådar, MatMulNBits i webbversionen), eller välj en mindre reserv.
-4. Beslut om modell. Därefter steg 2, chatten.
+1. **Vidar provar `/spik.html` på en kommunal laptop**, med Gemma 3 1B först. Skriv av tabellen "Mätningar" och anteckna datorns modell. Viktigast: har den WebGPU, hur lång tid tar första svaret, och hur många bitar per sekund?
+2. Om WebGPU inte finns eller är för långsamt: undersök varför WebAssembly är så mycket långsammare än Node (trådar, MatMulNBits i webbversionen), eller välj en mindre reserv.
+3. Beslut om modell. Därefter steg 2, chatten.
 
 ## Beslut
 

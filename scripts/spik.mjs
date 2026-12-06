@@ -9,7 +9,7 @@
 // Resultatet hamnar i spik/<datum>-<modell>.md och .json.
 import { AutoTokenizer, AutoModelForCausalLM, env } from '@huggingface/transformers';
 import { mkdirSync, writeFileSync } from 'node:fs';
-import { PASTAENDEN, TJAT } from './pastaenden.mjs';
+import { PASTAENDEN, TJAT } from '../src/data/pastaenden.js';
 
 env.cacheDir = process.env.HF_CACHE || '.cache/hf';
 env.allowRemoteModels = false;          // filerna är hämtade med curl i förväg

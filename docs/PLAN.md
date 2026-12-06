@@ -71,9 +71,9 @@ Deltagarna kommer själva på sina påståenden. Exemplen är inspiration. Alla 
 ## Arbetsordning
 
 1. **Teknisk spik.** (a) I Node, med samma bibliotek och samma vikter som i webbläsaren: kör kandidatmodellerna mot alla exempelpåståenden med ett fast tjatmanus, och spara samtalen. Kriterier: (1) begriplig svenska, (2) säger emot i första svaret, (3) går att tjata på inom rimligt många turer, (4) fart och minne. (b) En testsida `/spik.html` där modellen svarar i webbläsaren, provad i Chromium utan grafikkort. (c) Vidar provar på en kommunal laptop.
-2. **Chatten.** Worker och klient, strömmade svar, systemprompten synlig, kontextmätaren.
-3. **Fråga en ny modell.** Sida vid sida.
-4. **Tidslinjen och exporten.**
+2. **Chatten.** *(Klar 2026-12-06, ihop med steg 3 och 4.)* Worker och klient, strömmade svar, systemprompten synlig, kontextmätaren.
+3. **Fråga en ny modell.** Sida vid sida. *(Klar 2026-12-06.)*
+4. **Tidslinjen och exporten.** *(Klar 2026-12-06: medhållskurvan och en Markdown-fil.)*
 5. **Presentatörsläget** med inspelade samtal från spiken eller från Vidars egna körningar, med datum.
 6. **Texter** och rutorna "Så här är det egentligen". Källor till påståendena om stora chattbotar.
 7. **Provning och finputs:** kommunal laptop, tangentbord, skärmläsare, mobil (bara presentatörsläget).

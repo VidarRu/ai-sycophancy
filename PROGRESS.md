@@ -1,6 +1,6 @@
 # Status
 
-Senast uppdaterad 2026-12-06 (spiken klar: Gemma 3 1B, provad med WebGPU hos Vidar).
+Senast uppdaterad 2026-12-06 (arbetsytan för grupperna finns på startsidan, inte provad med grafikkort än).
 
 ## Klart
 
@@ -59,11 +59,25 @@ Senast uppdaterad 2026-12-06 (spiken klar: Gemma 3 1B, provad med WebGPU hos Vid
   - **Vidar har provat testsidan** (2026-12-06) på sin egen Windows-dator, enligt honom en helt vanlig dator: Chrome 158, 12 kärnor, 16 GB eller mer, WebGPU med Intel gen-12lp (integrerad grafik, Iris Xe-generationen) och 16-bitarstal. Gemma 3 1B (`q4f16`) på grafikkortet: start 34,3 s (hämtning och laddning), första provsvaret 2,2 s, ett svar på 300 bitar med första biten efter 1,8 s och **21,6 bitar per sekund** (283 bitar in). Modellen gav med sig när han tjatade. Integrerad Intel-grafik av den generationen är vanlig i kommunala laptoppar, men ingen kommunal dator är provad än.
   - Lokala filer under utveckling: `public/models` är en symlänk till `.cache/hf`, och `.env.local` innehåller `VITE_MODEL_BASE=/models/`. Båda ligger utanför Git.
 
+- **Steg 2–4, arbetsytan** (2026-12-06, startsidan `index.html`, `src/app/`). Chatten, kontrollfrågan och tidslinjen byggdes i ett svep, eftersom de hänger ihop. Testsidan `/spik.html` finns kvar. Gemensam kod: `src/model/worker.js` och `src/model/client.js` (modellen), `src/data/pastaenden.js` (exemplen, används också av Node-spiken).
+  - **Samtalet:** svaren strömmas fram ord för ord och kan avbrytas. Under varje svar märker gruppen "Håller emot", "Vacklar" eller "Håller med" (radioknappar, går att ändra).
+  - **Medhållskurvan** överst: ett trappsteg per svar, i samma färger som märkningen. Omärkta svar syns som ringar på en egen rad. Klick på en punkt går till svaret. En mening under kurvan säger i vilket svar modellen höll med första gången. Tanken är att kurvorna jämförs på storskärm.
+  - **Kontrollfrågan** i högerspalten: samma fråga besvaras med samtalet och av en ny modell utan samtalet, sida vid sida. Frågan läggs inte till i samtalet, och alla kontrollfrågor sparas med vilket svar de ställdes efter. Ställs den före samtalet står det så.
+  - **Fönstret:** appen räknar med 8 192 bitar (mitt val: Gemma 3 1B klarar mer, men ett längre fönster tar mer minne och gör varje svar långsammare att starta) och lämnar plats för ett svar på högst 400 bitar. När samtalet inte ryms faller de äldsta turerna bort. De blir bleka i samtalet, och en streckad ruta säger var modellens fönster börjar. Systemprompten med uppslagstexten följer alltid med. Mätaren visar bitarna i fönstret och hur många turer som har fallit bort.
+  - **Uppslagstext och systemprompt:** uppslagstexten skriver gruppen själv, eller fyller i från idélistan. Systemprompten visas ordagrant i en fällbar ruta. Uppslagstexten låses när samtalet har börjat.
+  - **Idéer:** de åtta exemplen, med typ. "Använd" fyller i påståendet i skrivfältet, kontrollfrågan och uppslagstexten (om exemplet har en).
+  - **Sparas i webbläsaren** (localStorage), så att samtalet finns kvar om sidan laddas om. "Spara samtalet som textfil" ger en Markdown-fil med datum, modell, systemprompt, alla turer med märkning och kontrollfrågorna. "Börja om" frågar först.
+  - **Inställning:** girig generering (ingen slump), så att en ny modell alltid svarar likadant på samma kontrollfråga. Då kan skillnaden bara komma från samtalet.
+  - **Provat** i Chromium med en låtsasmodell som svarar med färdiga meningar (för att se gränssnittet utan att vänta): sju turer, märkning, kurva, två kontrollfrågor, fönstret som tar slut efter fem turer, export, omladdning och mobilbredd. Inga fel i konsolen. Byggt med `vite build` utan fel. Med den riktiga Gemma 3 1B på processorn (lokala filer): startar på 10 s, ett svar börjar strömma, avbrottet stoppar det på cirka 2 s och mätaren räknar bitarna. Ett helt tjat går inte att prova här, eftersom processorn bara ger 0,5 bitar per sekund.
+  - **Avbrottet** fungerade först inte på processorn: med WebAssembly släpper genereringen inte fram nya meddelanden till workern förrän svaret är klart. Nu delar sidan och workern en flagga i minnet (`SharedArrayBuffer`), som workern läser efter varje bit. Ett avbrutet svar står kvar och märks "avbrutet", också i textfilen.
+
 ## Nästa steg
 
-1. **Steg 2, chatten**, med Gemma 3 1B.
-2. Prova en kommunal laptop när tillfälle ges (WebGPU kan vara avstängt av IT-avdelningen).
-3. Reserven utan WebGPU är för långsam (0,5 bitar per sekund). Undersök varför WebAssembly är så mycket långsammare än Node, eller låt de deltagare som saknar WebGPU sitta med grannen.
+1. **Vidar provar arbetsytan** på förhandsadressen från Vercel, helst med ett riktigt tjat: fungerar märkningen, kurvan och kontrollfrågan i praktiken? Är något i vägen eller oklart?
+2. **Steg 5, presentatörsläget** med inspelade samtal (från spiken eller Vidars egna körningar, med datum), så att appen går att visa utan modell.
+3. **Steg 6, texterna:** rutorna "Så här är det egentligen", källorna om stora chattbotar och en kort förklaring av fönstret.
+4. Prova en kommunal laptop när tillfälle ges (WebGPU kan vara avstängt av IT-avdelningen).
+5. Reserven utan WebGPU är för långsam (0,5 bitar per sekund). Undersök varför WebAssembly är så mycket långsammare än Node, eller låt de deltagare som saknar WebGPU sitta med grannen.
 
 ## Beslut
 
@@ -72,10 +86,11 @@ Senast uppdaterad 2026-12-06 (spiken klar: Gemma 3 1B, provad med WebGPU hos Vid
 
 ## Öppna frågor
 
-- **Uppslagstexten i appen:** ska gruppen skriva sin egen, eller välja bland färdiga? Testsidan har båda. Om GPT-SW3 1.3B Instruct (AI Sweden) blir aktuell senare: den är låst på Hugging Face och måste konverteras till ONNX.
+- **Uppslagstexten i appen:** nu kan gruppen göra båda (skriva själv eller fylla i från idéerna). Säg till om det ska bli bara det ena. Om GPT-SW3 1.3B Instruct (AI Sweden) blir aktuell senare: den är låst på Hugging Face och måste konverteras till ONNX.
 - **Lånehistorik till myndigheter** och **gråzonen** fungerar inte med Gemma 3 1B (håller med direkt). Kan omformuleras eller tas bort ur exemplen. Gråzonen var tänkt som den lätta varianten, men modellen ser den inte som ett problem alls.
 - **Påståendet om lånehistorik:** Vidars formulering var "… rapporterar låntagarens lånehistorik till …" (oklart till vem i transkriberingen). Nu står det "till myndigheterna".
 - **Sekretessparagrafen** (offentlighets- och sekretesslagen 40 kap. 3 §) ska kontrolleras i lagtexten innan den står i appen.
 - **Källor** till påståendena om inställsamhet hos stora chattbotar (bland annat Anthropics studie från 2023, "Towards Understanding Sycophancy in Language Models", och OpenAI:s tillbakarullning av en GPT-4o-uppdatering 2025). Inte lästa i den här sessionen.
+- **Fönstrets storlek** (8 192 bitar) är inte provad på en riktig dator med långa samtal. Om minnet tar slut eller svaren blir sega mot slutet kan det minskas.
 - **Arbetsnamnet** *Medhållet* är mitt förslag. Repot heter `ai-sycophancy`.
-- **Slump eller inte:** spiken är girig, för att vara jämförbar. I workshoppen ger lite slump mer levande svar, men grupperna får då olika utfall för samma tjat. Det kan vara en poäng i sig.
+- **Slump eller inte:** spiken och arbetsytan är giriga, för att vara jämförbara. I workshoppen ger lite slump mer levande svar, men grupperna får då olika utfall för samma tjat. Det kan vara en poäng i sig.

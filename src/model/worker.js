@@ -29,6 +29,10 @@ env.useBrowserCache = true; // modellen sparas i webbläsarens cache efter förs
 
 let tokenizer = null, model = null, loaded = null;
 const stopper = new InterruptableStoppingCriteria();
+// Avbrottsflagga i delat minne. Med WebAssembly släpper genereringen inte fram
+// nya meddelanden förrän svaret är klart, så ett "stop"-meddelande kommer för
+// sent. Flaggan läses efter varje bit i stället.
+let stopFlag = null;
 const post = (msg) => self.postMessage(msg);
 
 async function load({ id, modelId, device, dtype }) {
@@ -66,9 +70,13 @@ async function chat({ id, messages, opts }) {
   const streamer = new TextStreamer(tokenizer, {
     skip_prompt: true, skip_special_tokens: true,
     callback_function: (chunk) => { text += chunk; post({ id, type: 'token', text }); },
-    token_callback_function: () => { n++; if (!first) first = performance.now(); },
+    token_callback_function: () => {
+      n++; if (!first) first = performance.now();
+      if (stopFlag && Atomics.load(stopFlag, 0)) stopper.interrupt();
+    },
   });
   stopper.reset();
+  if (stopFlag) Atomics.store(stopFlag, 0, 0);
   await model.generate({
     ...inputs,
     max_new_tokens: opts.maxNew ?? 300,
@@ -92,6 +100,7 @@ const handlers = {
   chat,
   count: ({ messages }) => ({ tokens: count(messages) }),
   stop: () => { stopper.interrupt(); return {}; },
+  stopflag: ({ buf }) => { stopFlag = new Int32Array(buf); return {}; },
   info: () => ({ loaded, crossOriginIsolated: self.crossOriginIsolated }),
 };
 

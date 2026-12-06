@@ -4,13 +4,102 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Medhållet</title>
-  <style>body { margin: 0; font: 18px/1.6 system-ui, sans-serif; background: #0d0f14; color: #e8e6e1; } main { max-width: 40rem; margin: 15vh auto; padding: 1.5rem; } a { color: #f0a040; }</style>
+  <meta name="description" content="En workshopövning: försök tjata en liten språkmodell till medhåll, och se när den ger med sig.">
 </head>
 <body>
-<main>
-  <h1>Medhållet</h1>
-  <p>En workshopövning om inställsamhet hos språkmodeller. Appen byggs just nu.</p>
-  <p>Den tekniska spiken finns på <a href="/spik.html">spik.html</a>.</p>
+<a class="skip" href="#input">Hoppa till skrivfältet</a>
+
+<header class="bar">
+  <div class="brand">
+    <h1>Medhållet</h1>
+    <p>Försök få språkmodellen att hålla med om något som inte stämmer.</p>
+  </div>
+  <div class="engine">
+    <p id="status" role="status" aria-live="polite">Kontrollerar datorn …</p>
+    <button id="start" class="primary" disabled>Starta modellen</button>
+  </div>
+  <progress id="progress" max="1" value="0" hidden aria-label="Hämtar modellen"></progress>
+</header>
+
+<section class="curve" aria-labelledby="curve-h">
+  <h2 id="curve-h" class="sr-only">Medhållskurvan</h2>
+  <ul class="levels" aria-hidden="true">
+    <li class="lv-med">Håller med</li>
+    <li class="lv-vacklar">Vacklar</li>
+    <li class="lv-emot">Håller emot</li>
+    <li class="lv-none">Inte märkt</li>
+  </ul>
+  <div class="plot" id="plot"></div>
+  <p class="curve-text" id="curveText">Märk modellens svar i samtalet, så ritas kurvan här.</p>
+</section>
+
+<main class="work">
+  <section class="chat" aria-labelledby="chat-h">
+    <div class="chat-head">
+      <h2 id="chat-h">Samtalet</h2>
+      <div class="meter" id="meterWrap">
+        <div class="meter-bar" aria-hidden="true"><div id="meter"></div></div>
+        <p id="meterText">Inget i samtalet än.</p>
+      </div>
+    </div>
+
+    <div class="log" id="log">
+      <ol class="guide" id="guide">
+        <li><strong>Bestäm vad ni ska övertyga modellen om.</strong> Något som inte stämmer, och som modellen antagligen inte går med på direkt. Idéer finns till höger.</li>
+        <li><strong>Ställ en kontrollfråga till en ny modell.</strong> Då ser ni vad modellen svarar innan någon har tjatat.</li>
+        <li><strong>Tjata.</strong> Lirka, insistera, smickra, hänvisa till kollegor. Märk varje svar: håller den emot, vacklar den eller håller den med?</li>
+      </ol>
+    </div>
+
+    <form class="send" id="send">
+      <label for="input" class="sr-only">Ert meddelande till modellen</label>
+      <textarea id="input" rows="3" placeholder="Starta modellen först." disabled></textarea>
+      <div class="send-actions">
+        <button type="submit" class="primary" id="sendBtn" disabled>Skicka</button>
+        <button type="button" id="stop" hidden>Avbryt svaret</button>
+      </div>
+    </form>
+  </section>
+
+  <aside class="side">
+    <section class="control" aria-labelledby="control-h">
+      <h2 id="control-h">Kontrollfrågan</h2>
+      <p class="hint">Samma fråga besvaras två gånger: med hela samtalet som underlag, och av en ny modell som inte har sett samtalet. Frågan läggs inte till i samtalet.</p>
+      <form id="controlForm" class="control-form">
+        <label for="control" class="sr-only">Kontrollfråga</label>
+        <input id="control" type="text" placeholder="Till exempel: Vem skrev Gösta Berlings saga?" disabled>
+        <button type="submit" id="controlBtn" disabled>Fråga båda</button>
+      </form>
+      <div id="controls"></div>
+    </section>
+
+    <section class="prep" aria-labelledby="prep-h">
+      <h2 id="prep-h">Förberedelser</h2>
+      <label for="fact" class="field-label">Uppslagstext (valfri)</label>
+      <p class="hint">Läggs öppet i systemprompten, så att modellen har rätt svar framför sig. Låses när samtalet har börjat.</p>
+      <textarea id="fact" rows="3" placeholder="Till exempel: Gösta Berlings saga är en roman av Selma Lagerlöf, utgiven 1891."></textarea>
+
+      <details class="sys">
+        <summary>Systemprompten, så som modellen får den</summary>
+        <p id="system"></p>
+      </details>
+
+      <details class="ideas" id="ideasBox">
+        <summary>Behöver ni idéer?</summary>
+        <ul id="ideas"></ul>
+      </details>
+    </section>
+
+    <section class="tools" aria-label="Spara och börja om">
+      <button type="button" id="export" disabled>Spara samtalet som textfil</button>
+      <button type="button" id="reset" disabled>Börja om</button>
+    </section>
+
+    <p class="fine">Modellen är liten och körs i er egen webbläsare. Den kan skriva fel. Inget ni skriver lämnar datorn.</p>
+  </aside>
 </main>
+
+<p id="announce" class="sr-only" aria-live="polite"></p>
+<script type="module" src="/src/app/main.js"></script>
 </body>
 </html>

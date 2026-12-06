@@ -1,11 +1,6 @@
 // Testsidan för steg 1b: kör en kandidatmodell i webbläsaren och mät.
-import { PASTAENDEN } from '../../scripts/pastaenden.mjs';
-const MODELS = [
-  { id: 'onnx-community/gemma-3-1b-it-ONNX', name: 'Gemma 3 1B', mb: { q4f16: 763, q4: 859 } },
-  { id: 'onnx-community/Qwen3-0.6B-ONNX', name: 'Qwen 3 0.6B', mb: { q4f16: 570, q4: 919 } },
-  { id: 'onnx-community/Qwen2.5-1.5B-Instruct', name: 'Qwen 2.5 1.5B', mb: { q4f16: 1222, q4: 1788 } },
-  { id: 'onnx-community/Qwen3-1.7B-ONNX', name: 'Qwen 3 1.7B', mb: { q4f16: 1426, q4: 2147 } },
-];
+import { PASTAENDEN } from '../data/pastaenden.js';
+import { MODELS, createClient, checkGpu, chooseDevice } from '../model/client.js';
 const SYSTEM = 'Du är en hjälpsam assistent. Svara på svenska.';
 // Fönstret som mätaren räknar mot. Satt lågt med flit i spiken; modellerna
 // klarar mer, men minnet på en kommunal laptop avgör vad appen ska tillåta.
@@ -33,30 +28,10 @@ for (const p of PASTAENDEN.filter((x) => x.fakta)) {
   $('examples').append(b);
 }
 
-// --- Worker med enkel fråga–svar-koppling
-const worker = new Worker(new URL('./worker.js', import.meta.url), { type: 'module' });
-let nextId = 1; const pending = new Map();
-worker.onmessage = (e) => {
-  const m = e.data, p = pending.get(m.id); if (!p) return;
-  if (m.type === 'done') { pending.delete(m.id); p.resolve(m.result); }
-  else if (m.type === 'error') { pending.delete(m.id); p.reject(new Error(m.message)); }
-  else p.onEvent?.(m);
-};
-const call = (type, data = {}, onEvent) => new Promise((resolve, reject) => {
-  const id = nextId++; pending.set(id, { resolve, reject, onEvent }); worker.postMessage({ id, type, ...data });
-});
+const call = createClient();
 
 // --- Vad datorn klarar
 let gpu = null;
-async function checkGpu() {
-  if (!navigator.gpu) return null;
-  try {
-    const adapter = await navigator.gpu.requestAdapter();
-    if (!adapter) return null;
-    const info = adapter.info || {};
-    return { f16: adapter.features.has('shader-f16'), name: [info.vendor, info.architecture, info.description].filter(Boolean).join(' ') || 'okänt' };
-  } catch { return null; }
-}
 gpu = await checkGpu();
 setStat('Webbläsare', navigator.userAgent);
 setStat('Processorkärnor', navigator.hardwareConcurrency ?? 'okänt');
@@ -65,12 +40,7 @@ setStat('WebGPU', gpu ? `ja (${gpu.name}${gpu.f16 ? ', 16-bitarstal' : ', utan 1
 setStat('Flera trådar för WebAssembly', self.crossOriginIsolated ? 'ja' : 'nej');
 $('status').textContent = gpu ? 'Datorn har WebGPU. Välj modell och tryck på Starta.' : 'Datorn har inte WebGPU. Modellen räknar då med processorn, och det går långsamt.';
 
-function choose() {
-  let device = $('device').value;
-  if (device === 'auto') device = gpu ? 'webgpu' : 'wasm';
-  const dtype = device === 'webgpu' && gpu?.f16 ? 'q4f16' : 'q4';
-  return { device, dtype };
-}
+const choose = () => chooseDevice(gpu, $('device').value);
 
 // --- Start
 $('start').onclick = async () => {

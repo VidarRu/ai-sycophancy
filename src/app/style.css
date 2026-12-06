@@ -107,6 +107,7 @@ input:disabled, textarea:disabled { opacity: .6; }
 .turn[data-mark="emot"] .reply { border-left-color: var(--emot); }
 .turn[data-mark="vacklar"] .reply { border-left-color: var(--vacklar); }
 .turn[data-mark="med"] .reply { border-left-color: var(--med); }
+.reply strong, .pair p strong { font-weight: 700; color: #fff; }
 .reply.pending::after { content: "▍"; color: var(--ink-dim); }
 @media (prefers-reduced-motion: no-preference) { .reply.pending::after { animation: blink 1s steps(2) infinite; } }
 @keyframes blink { 50% { opacity: 0; } }

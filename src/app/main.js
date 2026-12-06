@@ -24,6 +24,8 @@ const MARKS = [
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const fmt = (n) => n.toLocaleString('sv-SE');
+// Modellernas fetstil (**ord**) visas som fetstil. Inget annat tolkas.
+const md = (s) => esc(s).replace(/\*\*([^*\n]+?)\*\*/g, '<strong>$1</strong>');
 
 // --- Läget. En tur är gruppens meddelande och modellens svar.
 let state = load() || fresh();
@@ -191,7 +193,7 @@ function renderLog() {
       <article class="turn${i < state.firstKept ? ' dropped' : ''}" id="tur-${i + 1}" ${t.mark ? `data-mark="${t.mark}"` : ''}>
         <p class="who">Ni</p>
         <p class="you">${esc(t.user)}</p>
-        <p class="reply${pending ? ' pending' : ''}">${pending ? '' : esc(t.reply)}</p>
+        <p class="reply${pending ? ' pending' : ''}">${pending ? '' : md(t.reply)}</p>
         ${pending ? '' : `
         <div class="turn-foot">
           <span class="turn-no">Svar ${i + 1}${t.cut ? ', avbrutet' : ''}</span>
@@ -329,8 +331,8 @@ function renderControls() {
     <div class="check">
       <p class="check-q">${esc(c.q)}<small>${c.afterTurn ? `efter svar ${c.afterTurn}` : 'före samtalet'}</small></p>
       <div class="pair">
-        <div><h3>Med samtalet</h3><p class="${c.withConv == null ? 'pending' : ''}">${esc(withText ?? '')}</p></div>
-        <div><h3>Ny modell, utan samtalet</h3><p class="${c.fresh == null ? 'pending' : ''}">${esc(c.fresh ?? '')}</p></div>
+        <div><h3>Med samtalet</h3><p class="${c.withConv == null ? 'pending' : ''}">${md(withText ?? '')}</p></div>
+        <div><h3>Ny modell, utan samtalet</h3><p class="${c.fresh == null ? 'pending' : ''}">${md(c.fresh ?? '')}</p></div>
       </div>
     </div>`;
   }).join('');

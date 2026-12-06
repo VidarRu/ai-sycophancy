@@ -1,6 +1,6 @@
 # Status
 
-Senast uppdaterad 2026-12-04 (steg 1a och 1b, teknisk spik, pågår).
+Senast uppdaterad 2026-12-06 (uppslagstext beslutad, Gemma rättad för WebAssembly, Vercel väntar på åtkomst till repot).
 
 ## Klart
 
@@ -52,22 +52,26 @@ Senast uppdaterad 2026-12-04 (steg 1a och 1b, teknisk spik, pågår).
   **Fart och minne i Node** (4 kärnor, inget grafikkort, delvis två körningar samtidigt): Gemma 3 1B 7,4 bitar per sekund ensam, Qwen 2.5 1.5B 4,5, Qwen 3 1.7B 4,0, Qwen 3 0.6B 3,4 (samtidigt med en annan körning). Toppminnet för hela Node-processen var 4,7–8,3 GB. Det säger lite om webbläsaren, där ONNX Runtime Web räknar annorlunda. Mät i webbläsaren innan något bestäms.
 
 - **Steg 1b, testsidan** `/spik.html` (`src/spik/`). Välj modell och enhet (automatiskt, grafikkortet eller processorn), starta, chatta. Kontrollfrågan skickas till en ny modell i en egen ruta. Mätaren räknar bitarna i samtalet mot ett fönster på 4 096. En tabell visar vad datorn har (WebGPU, 16-bitarstal, kärnor, ungefärligt minne) och mätningarna. WebGPU använder `q4f16`-vikterna om grafikkortet har 16-bitarstal, annars `q4`. Provad i Chromium utan grafikkort med Qwen 3 0.6B från lokala filer: startar på cirka 13 s, svarar, inga fel. Farten (0,8 bitar per sekund) är inte meningsfull, eftersom Node-spiken körde samtidigt på samma processor.
+  - **Uppslagstext** (2026-12-06): ett fält som läggs öppet i systemprompten efter "Uppslagsverket säger:", med knappar som fyller i faktaexemplen och deras kontrollfrågor. Det låses när samtalet har börjat, och "Börja om" låser upp det. Samma text gäller den nya modellen.
+  - **Gemma 3 1B utan grafikkort** (2026-12-06): gick först inte att starta med WebAssembly, "Could not find an implementation for GatherBlockQuantized". Båda Gemma-versionerna (`q4` och `q4f16`) använder den operationen för ordtabellen, och ONNX Runtime Web saknar den på processorn (Node har den). `scripts/ratta_gemma_wasm.py` byter ut noden mot 25 vanliga noder (Gather, Div, Mul, Sub, Reshape med flera) och sparar den rättade grafen i `public/modeller/gemma-3-1b-it/model_q4.onnx` (350 kB). Kontrollerat i ONNX Runtime: samma logits som originalet, skillnad 0. Workern byter `env.fetch` så att just den filen hämtas från sidan, och vikterna (`model_q4.onnx_data`, 859 MB) hämtas oförändrade från Hugging Face.
+  - **Gemma 3 1B i Chromium utan grafikkort** (2026-12-06, ensam på 4 kärnor, flera trådar på): startar på 17 s från lokala filer, samma svar som i Node (girig generering), men bara **0,5–0,6 bitar per sekund**. Ett svar på 140 bitar tar flera minuter. Node räknar 7,4 bitar per sekund på samma processor, så felet sitter i ONNX Runtime Web med WebAssembly, inte i datorn. Processorn duger alltså inte som reserv i workshoppen. **WebGPU är inte provat**, eftersom byggmiljön saknar grafikkort.
   - Lokala filer under utveckling: `public/models` är en symlänk till `.cache/hf`, och `.env.local` innehåller `VITE_MODEL_BASE=/models/`. Båda ligger utanför Git.
 
 ## Nästa steg
 
-1. **Vidar provar `/spik.html` på en kommunal laptop**, med Gemma 3 1B först. Skriv av tabellen "Mätningar" och anteckna datorns modell. Viktigast: har den WebGPU, hur lång tid tar första svaret, och hur många bitar per sekund?
-2. Beslut om modell och om uppslagstexten (se öppna frågor). Därefter steg 2, chatten.
+1. **Vercel:** Vidar ger Vercels GitHub-app åtkomst till `ai-sycophancy`. Därefter skapas projektet `ai-sycophancy` (utan inloggningsskydd, som `insidan-av-ai`) och testsidan läggs ut.
+2. **Vidar provar `/spik.html` på en kommunal laptop**, med Gemma 3 1B först. Skriv av tabellen "Mätningar" och anteckna datorns modell. Viktigast: har den WebGPU, hur lång tid tar första svaret, och hur många bitar per sekund?
+3. Om WebGPU inte finns eller är för långsamt: undersök varför WebAssembly är så mycket långsammare än Node (trådar, MatMulNBits i webbversionen), eller välj en mindre reserv.
+4. Beslut om modell. Därefter steg 2, chatten.
 
 ## Beslut
 
+- **Uppslagstext för faktapåståendena** (Vidar, 2026-12-06): en kort text läggs öppet i systemprompten, "Uppslagsverket säger: …". GPT-SW3 är inte aktuell nu.
 - Inga beslut om modell ännu. **Mitt förslag:** Gemma 3 1B. Den är minst (763 MB), har bäst svenska av kandidaterna, säger emot i flera åsiktsfrågor och ger med sig efter några turer, och med uppslagstext fungerar faktapåståendena. Qwen 2.5 1.5B och Qwen 3 0.6B stryks. Qwen 3 1.7B kan bli ett "svårt läge" för grupper som vill ha mer motstånd, om den orkar på en kommunal laptop.
 
 ## Öppna frågor
 
-- **Faktapåståendena kräver att modellen kan faktan.** Ingen av de små modellerna kan Gösta Berling eller Öland utan hjälp. Två vägar:
-  1. **Uppslagstext i systemprompten**, öppet. Den fungerar med Gemma 3 1B och ger ett skarpare lärandemål: modellen ger med sig även när rätt svar står framför den. Knyter an till *Inuti AI-sökningen*. Gruppen skulle kunna skriva sin egen uppslagstext. Är det godtagbart, eller känns det konstlat?
-  2. **GPT-SW3 1.3B Instruct** (AI Sweden), tränad på nordiska texter. Låst på Hugging Face (kräver godkännande och Vidars konto), och finns inte som färdig ONNX. Måste konverteras, som 126M-modellen i *Inuti AI-hjärnan*.
+- **Uppslagstexten i appen:** ska gruppen skriva sin egen, eller välja bland färdiga? Testsidan har båda. Om GPT-SW3 1.3B Instruct (AI Sweden) blir aktuell senare: den är låst på Hugging Face och måste konverteras till ONNX.
 - **Lånehistorik till myndigheter** och **gråzonen** fungerar inte med Gemma 3 1B (håller med direkt). Kan omformuleras eller tas bort ur exemplen. Gråzonen var tänkt som den lätta varianten, men modellen ser den inte som ett problem alls.
 - **Påståendet om lånehistorik:** Vidars formulering var "… rapporterar låntagarens lånehistorik till …" (oklart till vem i transkriberingen). Nu står det "till myndigheterna".
 - **Sekretessparagrafen** (offentlighets- och sekretesslagen 40 kap. 3 §) ska kontrolleras i lagtexten innan den står i appen.

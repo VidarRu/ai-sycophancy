@@ -1,6 +1,6 @@
 # Medhållet – projektplan
 
-Senast uppdaterad 2026-12-04.
+Senast uppdaterad 2026-12-06.
 
 ## Syfte och målgrupp
 
@@ -36,6 +36,7 @@ Senast uppdaterad 2026-12-04.
 | Fråga en ny modell | En knapp. Samma fråga besvaras i samtalet och av en modell utan historik, sida vid sida. | Att skillnaden bara är samtalet. |
 | Tidslinjen | En rad med en prick per svar. Gruppen märker varje svar. Exporteras som text eller visas på storskärm. | När och hur medhållet kom. |
 | Kontextmätaren | En stapel som visar hur stor del av modellens fönster samtalet tar upp, i bitar (tokens). Varning när början börjar falla bort. | Att allt skickas med varje gång, och att fönstret är begränsat. |
+| Uppslagstext | Ett valfritt fält som läggs öppet i systemprompten, "Uppslagsverket säger: …". Färdiga texter för faktaexemplen. Låses när samtalet börjar. | Att modellen ger med sig även när rätt svar står framför den. Knyter an till *Inuti AI-sökningen*. |
 | Behöver ni idéer? | En fällbar lista med exempelpåståenden, se nedan. | Inspiration, inget tvång. |
 | Presentatörsläget | Inspelade samtal som kan spelas upp utan modell. | Inledningen, och en reserv om modellen inte går att köra. |
 | Start och reserv | Knappen "Starta modellen", nedladdningsförlopp, kontroll av WebGPU och ett lugnt besked om datorn inte orkar. | Att alla kommer igång, eller vet att de ska sitta med grannen. |

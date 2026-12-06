@@ -83,7 +83,7 @@ async function init() {
     const mb = m.mb[dtype];
     return `<option value="${m.id}" ${mb ? '' : 'disabled'}>${m.name}, ${mb ? `${fmt(mb)} MB` : 'kräver ett nyare grafikkort'}</option>`;
   }).join('');
-  if (!current().mb[dtype]) state.model = DEFAULT_MODEL.id;
+  if (!current().mb[dtype]) state.model = (APP_MODELS.find((m) => m.mb[dtype]) || DEFAULT_MODEL).id;
   $('model').value = current().id;
   $('model').disabled = begun();
   showIntro();

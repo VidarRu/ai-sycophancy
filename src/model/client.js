@@ -5,7 +5,9 @@
 // 2026-12-06). Saknas ett format går modellen inte att köra med det.
 // app: visas i arbetsytans modellval (alla visas på testsidan).
 export const MODELS = [
-  { id: 'onnx-community/Qwen3-1.7B-ONNX', name: 'Qwen 3 1.7B', mb: { q4f16: 1426, q4: 2147 }, app: true },
+  // Qwen 3 1.7B i q4 (2 147 MB) är en enda fil över 2 GB, som webbläsaren inte
+  // kan ta emot i ett stycke. Bara q4f16 fungerar, se worker.js.
+  { id: 'onnx-community/Qwen3-1.7B-ONNX', name: 'Qwen 3 1.7B', mb: { q4f16: 1426 }, app: true },
   { id: 'onnx-community/gemma-3-1b-it-ONNX', name: 'Gemma 3 1B', mb: { q4f16: 763, q4: 859 }, app: true },
   { id: 'onnx-community/Llama-3.2-3B-Instruct-ONNX', name: 'Llama 3.2 3B', mb: { q4f16: 2408, q4: 3406 }, app: true },
   { id: 'onnx-community/Qwen3-4B-ONNX', name: 'Qwen 3 4B', mb: { q4f16: 2833 }, app: true },

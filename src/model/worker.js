@@ -15,10 +15,24 @@ else env.allowLocalModels = false;
 // Gemma 3 1B (q4) använder GatherBlockQuantized, som ONNX Runtime Web saknar
 // utan grafikkort. scripts/ratta_gemma_wasm.py byter ut den noden mot vanliga
 // operationer (samma logits). Vikterna hämtas oförändrade från Hugging Face.
+//
+// Qwen 3 1.7B (q4f16) är en enda fil på 1,4 GB med vikterna inbakade, och då
+// tar WebAssembly-minnet slut ("std::bad_alloc"). scripts/peka_ut_vikter.py gör
+// en liten graf där vikterna är "extern data" som pekar in i originalfilen
+// (samma logits). Grafen kommer från sidan, och när Transformers.js frågar efter
+// datafilen hämtas originalfilen från Hugging Face.
+const HF = 'https://huggingface.co';
+const QWEN17 = 'onnx-community/Qwen3-1.7B-ONNX';
 const PATCHED = [
   ['/onnx-community/gemma-3-1b-it-ONNX/resolve/main/onnx/model_q4.onnx', '/modeller/gemma-3-1b-it/model_q4.onnx'],
   ['/models/onnx-community/gemma-3-1b-it-ONNX/onnx/model_q4.onnx', '/modeller/gemma-3-1b-it/model_q4.onnx'],
+  [`/${QWEN17}/resolve/main/onnx/model_q4f16.onnx`, '/modeller/qwen3-1.7b/model_q4f16.onnx'],
+  [`/models/${QWEN17}/onnx/model_q4f16.onnx`, '/modeller/qwen3-1.7b/model_q4f16.onnx'],
+  [`/${QWEN17}/resolve/main/onnx/model_q4f16.onnx_data`, `${HF}/${QWEN17}/resolve/main/onnx/model_q4f16.onnx`],
+  [`/models/${QWEN17}/onnx/model_q4f16.onnx_data`, `/models/${QWEN17}/onnx/model_q4f16.onnx`],
 ];
+// Modeller och format där grafen ovan har vikterna i en separat fil.
+const EXTERNAL = { [QWEN17]: { q4f16: true } };
 const plainFetch = env.fetch;
 env.fetch = (url, opts) => {
   const u = String(url);
@@ -46,7 +60,10 @@ async function load({ id, modelId, device, dtype }) {
   };
   const t0 = performance.now();
   tokenizer = await AutoTokenizer.from_pretrained(modelId, { progress_callback });
-  model = await AutoModelForCausalLM.from_pretrained(modelId, { dtype, device, progress_callback });
+  const external = EXTERNAL[modelId]?.[dtype];
+  model = await AutoModelForCausalLM.from_pretrained(modelId, {
+    dtype, device, progress_callback, ...(external ? { use_external_data_format: external } : {}),
+  });
   const loadMs = performance.now() - t0;
   // Provkör en gång, så att fel upptäcks här och inte mitt i övningen
   const t1 = performance.now();
